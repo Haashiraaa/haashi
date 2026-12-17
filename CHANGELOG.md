@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.7.0](https://github.com/Haashiraaa/haashi/compare/v1.6.0...v1.7.0) (2026-12-17)
+
+
+### Features
+
+* **logger:** add bind() for key=value context fields ([#5](https://github.com/Haashiraaa/haashi/issues/5)) ([389dfad](https://github.com/Haashiraaa/haashi/commit/389dfad5b1ac6c750e1085f161c5b5e8fdf90062))
+
 ## [1.6.0](https://github.com/Haashiraaa/haashi/compare/v1.5.0...v1.6.0) (2026-12-17)
 
 
