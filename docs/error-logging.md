@@ -218,7 +218,8 @@ log.error("card declined", extra={"context": "POST /orders"})
 - `writer` defaults to `JsonlErrorLogger()`; any `ErrorWriter` works.
 - A record with an exception (`exception()`, `exc_info=True`) stores that exception. A record without one is
   stored as a `LoggedError` whose message is the formatted log message; `only_exceptions=True` skips those.
-- `context` is `extra={"context": ...}` if given, else the handler's `context`, else the logger's name.
+- `context` is `extra={"context": ...}` if given, else a `context` bound with `Logger.bind`, else the
+  handler's `context`, else the logger's name.
 - A failing write is reported through `handleError` (printed to stderr), never raised, like every stdlib handler.
 
 ## Async

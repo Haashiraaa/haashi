@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 
+from ._console import record_fields
 from ._types import ErrorWriter, PathLike
 from .exceptions import LoggedError
 
@@ -24,7 +25,8 @@ class ErrorLogHandler(logging.Handler):
     skips those).
 
     The entry's ``context`` is, in order: ``extra={"context": ...}`` on the
-    call, the handler's ``context``, then the logger's name.
+    call, a ``context`` bound with ``Logger.bind``, the handler's ``context``,
+    then the logger's name.
 
     Like every stdlib handler, a failure while writing is reported through
     ``handleError`` (printed to stderr) and never raised into your code.
@@ -86,6 +88,8 @@ class ErrorLogHandler(logging.Handler):
 
     def _context(self, record: logging.LogRecord) -> str:
         extra = getattr(record, "context", None)
+        if extra is None:
+            extra = record_fields(record).get("context")
         if extra is not None:
             return str(extra)
         return self.context or record.name

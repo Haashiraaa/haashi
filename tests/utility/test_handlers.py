@@ -94,6 +94,13 @@ class TestErrorLogHandlerContext:
         std_logger.error("x", extra={"context": "job-42"})
         assert entries(writer)[0]["context"] == "job-42"
 
+    def test_bound_context_is_used(self, tmp_path: Path) -> None:
+        writer = JsonlErrorLogger(log_dir=tmp_path)
+        lg = Logger()
+        lg.logger.addHandler(ErrorLogHandler(writer, context="handler"))
+        lg.bind(context="job-7").error("x")
+        assert entries(writer)[0]["context"] == "job-7"
+
     def test_handler_context_beats_logger_name(
         self, tmp_path: Path, std_logger: logging.Logger
     ) -> None:
