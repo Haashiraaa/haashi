@@ -254,6 +254,47 @@ class TestLoggerCritical:
         assert (tmp_path / "errors_log.json").exists()
 
 
+# ---- Logger: propagation to stdlib logging -----------------------------------
+
+class TestLoggerPropagate:
+    def test_off_by_default_so_caplog_sees_nothing(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        Logger().warning("private")
+        assert caplog.records == []
+
+    def test_caplog_sees_records_when_on(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        lg = Logger(propagate=True)
+        lg.warning("shared")
+        assert [r.getMessage() for r in caplog.records] == ["shared"]
+        assert caplog.records[0].name == lg.logger.name
+
+    def test_own_level_still_filters(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.DEBUG)
+        Logger(level=logging.ERROR, propagate=True).warning("hidden")
+        assert caplog.records == []
+
+    def test_console_output_is_unchanged(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        Logger(propagate=True).warning("both")
+        assert "[WARNING] both" in capsys.readouterr().err
+
+    def test_can_be_switched_off_again(self, caplog: pytest.LogCaptureFixture) -> None:
+        lg = Logger(propagate=True)
+        lg.propagate = False
+        lg.warning("private again")
+        assert caplog.records == []
+        assert lg.logger.parent is None
+
+    def test_does_not_register_the_logger(self) -> None:
+        before = set(logging.Logger.manager.loggerDict)
+        Logger(propagate=True)
+        assert set(logging.Logger.manager.loggerDict) == before
+
+
 # ---- ErrorLogger: writing and reading -----------------------------------------
 
 class TestErrorLogger:

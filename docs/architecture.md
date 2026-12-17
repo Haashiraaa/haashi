@@ -128,7 +128,7 @@ Default names: `errors_log.json` (`ErrorLogger`), `errors_log.jsonl` (`JsonlErro
 
 ## Logger isolation
 
-`Logger` constructs `logging.Logger(f"haashi.{n}", level)` **directly** instead of calling `logging.getLogger()`. `getLogger` registers loggers in a global dict that is never cleaned up; creating one `Logger` per request would leak forever. A counter (`itertools.count`) gives unique names (unlike `id()`, never reused). `propagate` is off, and the root logger is never touched. A test asserts the registry does not grow across 200 `Logger()` / `FileHandler()` constructions.
+`Logger` constructs `logging.Logger(f"haashi.{n}", level)` **directly** instead of calling `logging.getLogger()`. `getLogger` registers loggers in a global dict that is never cleaned up; creating one `Logger` per request would leak forever. A counter (`itertools.count`) gives unique names (unlike `id()`, never reused). `propagate` is off by default (`propagate=True` hangs the logger under the root while enabled, still without registering it), and the root logger is never touched. A test asserts the registry does not grow across 200 `Logger()` / `FileHandler()` constructions.
 
 ## Concurrency matrix
 

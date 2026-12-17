@@ -547,6 +547,8 @@ class Logger:
         level: int = logging.WARNING,
         color: bool | None = None,
         error_logger: ErrorWriter | None = None,
+        *,
+        propagate: bool = False,
     ) -> None:
         """
         Args:
@@ -557,13 +559,17 @@ class Logger:
                 is set, e.g. ``ErrorLogger(log_dir="/var/log/myapp")`` so a
                 service doesn't have to pass one on every call. A per-call
                 ``error_logger`` still overrides it.
+            propagate: Also pass every record to the root logger's handlers,
+                like a logger from ``logging.getLogger``. That is what makes
+                pytest's ``caplog``, ``logging.basicConfig`` file handlers and
+                log shippers see this logger's records. Off by default.
         """
         self.error_logger = error_logger
         # Instantiated directly instead of via logging.getLogger(): getLogger
         # registers the logger in a global dict that is never cleaned up, so
         # creating Loggers repeatedly (e.g. per request) would leak forever.
         self.logger = logging.Logger(f"haashi.{next(_logger_ids)}", level)
-        self.logger.propagate = False
+        self.propagate = propagate
 
         handler = logging.StreamHandler()
         handler.setFormatter(_ColorFormatter(
@@ -571,6 +577,21 @@ class Logger:
             lambda: _color_enabled(handler.stream, color),
         ))
         self.logger.addHandler(handler)
+
+    @property
+    def propagate(self) -> bool:
+        """Whether records also reach the root logger's handlers (and ``caplog``).
+
+        Can be switched at any time: ``logger.propagate = True``.
+        """
+        return self.logger.propagate
+
+    @propagate.setter
+    def propagate(self, value: bool) -> None:
+        # A directly constructed logging.Logger has no parent, so propagate
+        # alone would go nowhere: hang it under the root while enabled.
+        self.logger.parent = logging.getLogger() if value else None
+        self.logger.propagate = value
 
     def info(self, message: Any) -> None:
         """Log an informational message."""

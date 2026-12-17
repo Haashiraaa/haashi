@@ -4,7 +4,7 @@
 Console logging with optional persistence of errors.
 
 ```python
-Logger(level=logging.WARNING, color=None, error_logger=None)
+Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False)
 ```
 
 | Parameter | Description |
@@ -12,13 +12,14 @@ Logger(level=logging.WARNING, color=None, error_logger=None)
 | `level` | Minimum level shown (`logging.DEBUG`, `INFO`, ...). Default `WARNING`. |
 | `color` | `None`: color only on a terminal. `True` / `False` force it. |
 | `error_logger` | Default persister used when `save_to_json=True`. Any [`ErrorWriter`](architecture.md#the-errorwriter-protocol): `ErrorLogger`, `JsonlErrorLogger`, or your own. |
+| `propagate` | Also hand every record to the root logger's handlers. See [Bridging to stdlib logging](#bridging-to-stdlib-logging). |
 
-Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`).
+Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`), `logger.propagate` (settable).
 
 ## Behavior
 
 - **Independent.** Each instance owns a private `logging.Logger` named `haashi.<n>`; levels never affect other instances.
-- **Nothing global.** The root logger is never touched, `propagate` is off, and instances aren't registered in Python's logger registry, so creating one per request is safe.
+- **Nothing global.** The root logger is never touched, `propagate` is off by default, and instances aren't registered in Python's logger registry, so creating one per request is safe.
 - **stderr.** Output goes to stderr as `[LEVEL] message`.
 
 ## Color rules
@@ -116,6 +117,21 @@ logger.error("failed", exception=exc, save_to_json=True)   # -> /var/log/myapp/e
 
 Custom class: implement `log_error(exception, context=None, path=None, use_script_dir=True) -> Path`.
 
+## Bridging to stdlib logging
+
+By default a `Logger` is sealed off: its records never reach the root logger. With `propagate=True` (or
+`logger.propagate = True` later) every record that passes the logger's own level is also handed to the
+root logger's handlers, exactly like a logger from `logging.getLogger`. Use it to:
+
+- assert on records with pytest's `caplog`;
+- send records to handlers you set up with `logging.basicConfig(...)`, a log shipper, or an
+  [`ErrorLogHandler`](error-logging.md#as-a-standard-logginghandler) on the root.
+
+The console output is unchanged. If the root also has a console handler (e.g. after `basicConfig()`), each
+record is printed twice; that is the stdlib's behaviour too. The logger is still not registered in
+`logging`'s global registry.
+
 ## Testing
 
-`Logger` writes to stderr, so use `capsys` (`capsys.readouterr().err`). Output is uncolored under pytest because stderr isn't a TTY. Force with `color=True` to assert on ANSI output.
+With `propagate=True`, use `caplog` (`caplog.records`, `caplog.text`). Otherwise `Logger` writes to
+stderr, so use `capsys` (`capsys.readouterr().err`). Output is uncolored under pytest because stderr isn't a TTY. Force with `color=True` to assert on ANSI output.
