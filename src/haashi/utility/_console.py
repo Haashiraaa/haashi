@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any, ClassVar, NamedTuple, TextIO, cast
 
 from .uiux import Colors
@@ -24,13 +25,15 @@ class ConsoleFormat(NamedTuple):
     Default: ``[LEVEL] message``. ``show_time`` prefixes the time and
     ``show_name`` puts the logger's name after the level:
     ``2026-12-17 19:44:56 [INFO] billing: message``. A ``fmt`` string (stdlib
-    ``%(...)s`` syntax) replaces the whole layout.
+    ``%(...)s`` syntax) replaces the whole layout. ``json`` prints one JSON
+    object per line instead (see ``JsonFormatter``).
     """
 
     show_time: bool = False
     show_name: bool = False
     time_format: str = DEFAULT_TIME_FORMAT
     fmt: str | None = None
+    json: bool = False
 
     def pattern(self) -> str:
         if self.fmt is not None:
@@ -105,9 +108,53 @@ class _ColorFormatter(logging.Formatter):
         return painter(text)
 
 
+class JsonFormatter(logging.Formatter):
+    """One JSON object per record, for log collectors (Loki, Datadog, jq...).
+
+    Keys: ``time`` (UTC, ISO 8601, milliseconds), ``level``, ``logger`` (only
+    with ``show_name``), ``message``, then the fields bound with
+    ``Logger.bind`` at the top level, and ``exception`` (the formatted
+    traceback) when there is one. A field named like one of those keys is
+    written as ``field_<key>`` so it never hides them. Values JSON can't
+    encode are written with ``str()``.
+    """
+
+    def __init__(self, show_name: bool) -> None:
+        super().__init__()
+        self._show_name = show_name
+
+    def format(self, record: logging.LogRecord) -> str:
+        entry = self._core(record)
+        for key, value in record_fields(record).items():
+            entry[f"field_{key}" if key in _JSON_KEYS else key] = value
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(entry, default=str, ensure_ascii=False)
+
+    def _core(self, record: logging.LogRecord) -> dict[str, Any]:
+        when = datetime.fromtimestamp(record.created, tz=timezone.utc)
+        entry: dict[str, Any] = {
+            "time": when.isoformat(timespec="milliseconds"),
+            "level": record.levelname,
+        }
+        if self._show_name:
+            entry["logger"] = record.name
+        entry["message"] = record.getMessage()
+        return entry
+
+
+_JSON_KEYS = frozenset({"time", "level", "logger", "message", "exception"})
+
+
+def _formatter(layout: ConsoleFormat, use_color: Callable[[], bool]) -> logging.Formatter:
+    if layout.json:
+        return JsonFormatter(layout.show_name)
+    return _ColorFormatter(layout, use_color)
+
+
 def console_handler(layout: ConsoleFormat, color: bool | None) -> logging.StreamHandler[TextIO]:
     """A stderr handler printing ``layout``, colored per ``color`` rules."""
     handler: logging.StreamHandler[TextIO] = logging.StreamHandler()
     handler.setFormatter(
-        _ColorFormatter(layout, lambda: _color_enabled(handler.stream, color)))
+        _formatter(layout, lambda: _color_enabled(handler.stream, color)))
     return handler

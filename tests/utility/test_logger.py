@@ -412,6 +412,54 @@ class TestLoggerBind:
         assert contexts == ["job-42", "explicit"]
 
 
+# ---- Logger: JSON console mode ---------------------------------------------------
+
+def json_lines(err: str) -> list[dict[str, object]]:
+    return [json.loads(line) for line in err.splitlines()]
+
+
+class TestLoggerJson:
+    def test_one_object_per_line(self, capsys: pytest.CaptureFixture[str]) -> None:
+        lg = Logger(json=True)
+        lg.warning("a %s", "b")
+        lg.error("c")
+        first, second = json_lines(capsys.readouterr().err)
+        assert first["level"] == "WARNING"
+        assert first["message"] == "a b"
+        assert second["message"] == "c"
+        assert set(first) == {"time", "level", "message"}
+
+    def test_time_is_utc_iso(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger(json=True).warning("x")
+        [entry] = json_lines(capsys.readouterr().err)
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00", str(entry["time"]))
+
+    def test_name_and_bound_fields(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger(json=True, name="api").bind(user=7, level="x", path=Path("p")).warning("m")
+        [entry] = json_lines(capsys.readouterr().err)
+        assert entry["logger"] == "api"
+        assert entry["user"] == 7
+        assert entry["field_level"] == "x"
+        assert entry["level"] == "WARNING"
+        assert entry["path"] == "p"
+
+    def test_exception_is_one_line(self, capsys: pytest.CaptureFixture[str]) -> None:
+        try:
+            raise ValueError("bad")
+        except ValueError:
+            Logger(json=True).exception("failed")
+        [entry] = json_lines(capsys.readouterr().err)
+        assert "ValueError: bad" in str(entry["exception"])
+
+    def test_never_colored(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger(json=True, color=True).warning("x")
+        assert "\033[" not in capsys.readouterr().err
+
+    def test_fmt_and_json_conflict(self) -> None:
+        with pytest.raises(LoggingError, match="can't be combined"):
+            Logger(json=True, fmt="%(message)s")
+
+
 # ---- Logger: propagation to stdlib logging -----------------------------------
 
 class TestLoggerPropagate:

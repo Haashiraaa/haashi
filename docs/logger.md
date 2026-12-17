@@ -5,7 +5,7 @@ Console logging with optional persistence of errors.
 
 ```python
 Logger(level=None, color=None, error_logger=None, *, propagate=False,
-       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None)
+       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None, json=False)
 ```
 
 | Parameter | Description |
@@ -17,6 +17,7 @@ Logger(level=None, color=None, error_logger=None, *, propagate=False,
 | `show_time` | Prefix each line with the local time. |
 | `time_format` | `strftime` format used by `show_time`. |
 | `fmt` | A full stdlib format string (`"%(asctime)s %(levelname)s %(message)s"`) that replaces the layout. |
+| `json` | One JSON object per line instead of text. See [JSON output](#json-output). |
 | `propagate` | Also hand every record to the root logger's handlers. See [Bridging to stdlib logging](#bridging-to-stdlib-logging). |
 
 Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`), `logger.propagate` and `logger.level` (both settable; `level` takes names too).
@@ -157,6 +158,22 @@ logger.error("failed", exception=exc, save_to_json=True)   # -> /var/log/myapp/e
 ```
 
 Custom class: implement `log_error(exception, context=None, path=None, use_script_dir=True) -> Path`.
+
+## JSON output
+
+`Logger(json=True)` prints one JSON object per line, for log collectors (Loki, Datadog, CloudWatch) or `jq`:
+
+```python
+log = Logger(level="info", json=True, name="api").bind(request_id="a1b2")
+log.info("paid %d", 42)
+# {"time": "2026-12-17T19:44:56.123+00:00", "level": "INFO", "logger": "api", "message": "paid 42", "request_id": "a1b2"}
+```
+
+- Keys: `time` (UTC, ISO 8601, milliseconds), `level`, `logger` (only when `name` is set), `message`, every
+  bound field at the top level, and `exception` (the traceback as one string) when there is one.
+- A bound field named `time`, `level`, `logger`, `message` or `exception` is written as `field_<name>`.
+- Values JSON can't encode (paths, datetimes, your objects) are written with `str()`.
+- Never colored. `json=True` with `fmt` raises `LoggingError`.
 
 ## Bridging to stdlib logging
 
