@@ -17,7 +17,8 @@
 #             CHANGELOG.md, and publish.yml tests the tag again before uploading.
 #
 # Matrix: full (Ubuntu, macOS, Windows x Python 3.10 to 3.14) on main and when started by hand,
-# reduced (Ubuntu, Windows x 3.10 and 3.14) on other branches.
+# reduced (Ubuntu x 3.10 and 3.14) on other branches. Windows and macOS run once the change
+# reaches main, and publish.yml re-checks the tag before anything is uploaded.
 #
 # What counts as "the push": on main, the commits since the previous push (before..sha); on any
 # other branch, everything the branch adds to main (merge-base..sha). The whole branch, not just
@@ -35,8 +36,8 @@ if [[ "${REF:-}" == "refs/heads/main" || "${EVENT:-}" == "workflow_dispatch" ]];
   echo "Full matrix."
   out "os=$FULL_OS"; out "python=$FULL_PY"
 else
-  echo "Reduced matrix (branch)."
-  out 'os=["ubuntu-24.04","windows-latest"]'; out 'python=["3.10","3.14"]'
+  echo "Reduced matrix (branch): Ubuntu only, oldest and newest Python."
+  out 'os=["ubuntu-24.04"]'; out 'python=["3.10","3.14"]'
 fi
 
 all() { echo "$1"; out code=true; exit 0; }
