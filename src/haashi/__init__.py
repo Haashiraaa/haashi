@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # Single source of truth for the version (read statically by setuptools).
 # release-please bumps it in the release pull request; don't edit it by hand.
 # Keep this a plain string literal.
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 __all__ = ["utility", "aio"]
 
