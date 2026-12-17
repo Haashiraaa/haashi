@@ -16,7 +16,7 @@ name: CI
 # `ci-ok` still runs, so the release pull request can satisfy branch protection. PyPI
 # publishing (publish.yml) re-runs lint, types and tests on the tag before uploading.
 #
-# The test matrix is wide on main (3 OSes x Python 3.10 to 3.14) and reduced elsewhere.
+# The test matrix is wide on main (3 OSes x Python 3.10 to 3.14) and Ubuntu-only elsewhere.
 on:
   push:
     branches: ["**"]
