@@ -9,7 +9,7 @@ This package provides lightweight, standard-library-only utilities for:
 - benchmarking and function timing
 
 Public exports include:
-- ``Logger``, ``ErrorLogger``, ``JsonlErrorLogger``
+- ``Logger``, ``ErrorLogger``, ``JsonlErrorLogger``, ``ErrorLogHandler``
 - ``FileHandler``
 - ``DateTime``, ``Colors``, ``ScreenUtil``
 - ``Benchmark``
@@ -27,6 +27,7 @@ __all__ = [
     "Logger",
     "ErrorLogger",
     "JsonlErrorLogger",
+    "ErrorLogHandler",
     "FileHandler",
     "ScreenUtil",
     "DateTime",
@@ -39,6 +40,7 @@ __all__ = [
     "BenchmarkTimeoutError",
     "InvalidJsonFormatError",
     "LoggingError",
+    "LoggedError",
 ]
 
 # public name -> submodule that defines it. Submodules are imported on first
@@ -49,6 +51,7 @@ _LAZY: dict[str, str] = {
     "Logger": ".logger",
     "ErrorLogger": ".logger",
     "JsonlErrorLogger": ".logger",
+    "ErrorLogHandler": ".handlers",
     "FileHandler": ".filehandler",
     "ScreenUtil": ".uiux",
     "Colors": ".uiux",
@@ -61,6 +64,7 @@ _LAZY: dict[str, str] = {
     "BenchmarkTimeoutError": ".exceptions",
     "InvalidJsonFormatError": ".exceptions",
     "LoggingError": ".exceptions",
+    "LoggedError": ".exceptions",
 }
 
 
@@ -94,9 +98,11 @@ if TYPE_CHECKING:
         FileOperationError,
         InvalidFunctionError,
         InvalidJsonFormatError,
+        LoggedError,
         LoggingError,
         UtilityError,
     )
     from .filehandler import FileHandler
+    from .handlers import ErrorLogHandler
     from .logger import ErrorLogger, JsonlErrorLogger, Logger
     from .uiux import Colors, ScreenUtil
