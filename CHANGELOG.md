@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.8.0](https://github.com/Haashiraaa/haashi/compare/v1.7.0...v1.8.0) (2026-12-17)
+
+
+### Features
+
+* **logger:** add JSON console output mode ([#7](https://github.com/Haashiraaa/haashi/issues/7)) ([f5a5349](https://github.com/Haashiraaa/haashi/commit/f5a5349b0442ce8fc4eb6c8d77a3ab97900bf118))
+* **logger:** stdlib-style *args, LOG_LEVEL env and caller location ([#6](https://github.com/Haashiraaa/haashi/issues/6)) ([a270445](https://github.com/Haashiraaa/haashi/commit/a27044510d8f3461c874bfaa001f67e0fd5446dc))
+
 ## [1.7.0](https://github.com/Haashiraaa/haashi/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 
