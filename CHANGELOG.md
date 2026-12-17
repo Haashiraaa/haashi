@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.8.1](https://github.com/Haashiraaa/haashi/compare/v1.8.0...v1.8.1) (2026-12-17)
+
+
+### Documentation
+
+* update README and guides for the 1.4-1.8 logger features ([#13](https://github.com/Haashiraaa/haashi/issues/13)) ([2d960d5](https://github.com/Haashiraaa/haashi/commit/2d960d5082582dd2e1e447ae4f8ecdbec53f87eb))
+
 ## [1.8.0](https://github.com/Haashiraaa/haashi/compare/v1.7.0...v1.8.0) (2026-12-17)
 
 
