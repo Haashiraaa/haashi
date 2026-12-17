@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.4.0](https://github.com/Haashiraaa/haashi/compare/v1.3.2...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* **logger:** add ErrorLogHandler, a stdlib logging.Handler for error logs ([#2](https://github.com/Haashiraaa/haashi/issues/2)) ([32555b6](https://github.com/Haashiraaa/haashi/commit/32555b680073eba8f1636e097d35bf7442e92e6c))
+
 ## [1.3.2] - 2026-10-03 - CI Expansion & Test Reorganization
 
 ## CI Improvements
