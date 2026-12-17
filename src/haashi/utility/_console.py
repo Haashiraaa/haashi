@@ -1,0 +1,90 @@
+# src/haashi/utility/_console.py
+
+"""How ``Logger`` prints records to the console (internal)."""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Callable
+from typing import ClassVar, NamedTuple, TextIO
+
+from .uiux import Colors
+
+DEFAULT_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+
+class ConsoleFormat(NamedTuple):
+    """The layout of one console line.
+
+    A ``NamedTuple`` rather than a dataclass: ``dataclasses`` imports
+    ``inspect``, which would make ``import haashi.utility.logger`` slower.
+
+    Default: ``[LEVEL] message``. ``show_time`` prefixes the time and
+    ``show_name`` puts the logger's name after the level:
+    ``2026-12-17 19:44:56 [INFO] billing: message``. A ``fmt`` string (stdlib
+    ``%(...)s`` syntax) replaces the whole layout.
+    """
+
+    show_time: bool = False
+    show_name: bool = False
+    time_format: str = DEFAULT_TIME_FORMAT
+    fmt: str | None = None
+
+    def pattern(self) -> str:
+        if self.fmt is not None:
+            return self.fmt
+        parts = ["%(asctime)s"] if self.show_time else []
+        parts.append("[%(levelname)s]")
+        if self.show_name:
+            parts.append("%(name)s:")
+        parts.append("%(message)s")
+        return " ".join(parts)
+
+
+def _color_enabled(stream: TextIO, color: bool | None) -> bool:
+    """Decide whether to emit ANSI colors.
+
+    ``color=True/False`` forces it. Otherwise colors are used only when the
+    stream is a terminal and the ``NO_COLOR`` environment variable
+    (https://no-color.org) is unset, so log files and CI output stay clean.
+    """
+    if color is not None:
+        return color
+    if os.environ.get("NO_COLOR"):
+        return False
+    try:
+        return stream.isatty()
+    except (AttributeError, ValueError):  # missing or closed stream
+        return False
+
+
+class _ColorFormatter(logging.Formatter):
+    """Paints each formatted record with the matching ``Colors`` helper."""
+
+    _PAINTERS: ClassVar[dict[int, Callable[[str], str]]] = {
+        logging.DEBUG: Colors.debug,
+        logging.INFO: Colors.info,
+        logging.WARNING: Colors.warning,
+        logging.ERROR: Colors.error,
+        logging.CRITICAL: Colors.error,
+    }
+
+    def __init__(self, layout: ConsoleFormat, use_color: Callable[[], bool]) -> None:
+        super().__init__(layout.pattern(), layout.time_format)
+        self._use_color = use_color
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = super().format(record)
+        painter = self._PAINTERS.get(record.levelno)
+        if painter is None or not self._use_color():
+            return text
+        return painter(text)
+
+
+def console_handler(layout: ConsoleFormat, color: bool | None) -> logging.StreamHandler[TextIO]:
+    """A stderr handler printing ``layout``, colored per ``color`` rules."""
+    handler: logging.StreamHandler[TextIO] = logging.StreamHandler()
+    handler.setFormatter(
+        _ColorFormatter(layout, lambda: _color_enabled(handler.stream, color)))
+    return handler

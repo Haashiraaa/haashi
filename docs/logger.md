@@ -4,7 +4,8 @@
 Console logging with optional persistence of errors.
 
 ```python
-Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False)
+Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False,
+       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None)
 ```
 
 | Parameter | Description |
@@ -12,6 +13,10 @@ Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False)
 | `level` | Minimum level shown (`logging.DEBUG`, `INFO`, ...). Default `WARNING`. |
 | `color` | `None`: color only on a terminal. `True` / `False` force it. |
 | `error_logger` | Default persister used when `save_to_json=True`. Any [`ErrorWriter`](architecture.md#the-errorwriter-protocol): `ErrorLogger`, `JsonlErrorLogger`, or your own. |
+| `name` | Shown after the level (`[INFO] billing: ...`) and used as the record's logger name. Default: hidden (`haashi.<n>`). |
+| `show_time` | Prefix each line with the local time. |
+| `time_format` | `strftime` format used by `show_time`. |
+| `fmt` | A full stdlib format string (`"%(asctime)s %(levelname)s %(message)s"`) that replaces the layout. |
 | `propagate` | Also hand every record to the root logger's handlers. See [Bridging to stdlib logging](#bridging-to-stdlib-logging). |
 
 Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`), `logger.propagate` (settable).
@@ -20,7 +25,10 @@ Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_log
 
 - **Independent.** Each instance owns a private `logging.Logger` named `haashi.<n>`; levels never affect other instances.
 - **Nothing global.** The root logger is never touched, `propagate` is off by default, and instances aren't registered in Python's logger registry, so creating one per request is safe.
-- **stderr.** Output goes to stderr as `[LEVEL] message`.
+- **stderr.** Output goes to stderr as `[LEVEL] message` by default, or
+  `2026-12-17 19:44:56 [LEVEL] name: message` with `show_time=True` and a `name`.
+- **Names don't collide.** Two `Logger(name="api")` are still two independent loggers; the name is
+  only a label and is never registered globally.
 
 ## Color rules
 

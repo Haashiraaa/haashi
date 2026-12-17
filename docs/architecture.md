@@ -13,6 +13,7 @@ src/haashi/
 │   ├── __init__.py          # lazy loader (_LAZY + TYPE_CHECKING block)
 │   ├── logger.py            # Logger, ErrorLogger, JsonlErrorLogger
 │   ├── handlers.py          # ErrorLogHandler (stdlib logging.Handler)
+│   ├── _console.py          # console line layout and colors for Logger (internal)
 │   ├── filehandler.py       # FileHandler
 │   ├── benchmark.py         # Benchmark
 │   ├── uiux.py              # ScreenUtil, Colors
