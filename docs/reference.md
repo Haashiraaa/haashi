@@ -70,7 +70,8 @@ class ErrorWriter(Protocol):
 
 ```python
 # Logger
-Logger(level=WARNING, color=None, error_logger=None, *, propagate=False)
+Logger(level=WARNING, color=None, error_logger=None, *, propagate=False,
+       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None)
   .debug(msg) .info(msg) .warning(msg)
   .error(message="Error occurred!", error_logger=None, path=None, exception=None,
          save_to_json=False, use_script_dir=True, context=None)

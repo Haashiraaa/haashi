@@ -14,15 +14,15 @@ import traceback
 import warnings
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any, ClassVar, TextIO, cast
+from typing import Any, cast
 
 from ._atomic import atomic_write_text, replace_file
+from ._console import DEFAULT_TIME_FORMAT, ConsoleFormat, console_handler
 from ._datetime import DateTime
 from ._filelock import file_lock
 from ._paths import detect_script_dir, resolve_log_path  # noqa: F401 # type: ignore
 from ._types import ErrorWriter, JSONType, PathLike
 from .exceptions import LoggingError
-from .uiux import Colors
 
 DEFAULT_ERROR_LOG_FILENAME = "errors_log.json"
 DEFAULT_ERROR_LOG_FILENAME_JSONL = "errors_log.jsonl"
@@ -36,46 +36,6 @@ _LOG_LOCK = threading.RLock()
 
 # Cheap in-process exclusion on top of the cross-process file lock.
 _THREAD_LOCK = threading.RLock()
-
-
-def _color_enabled(stream: TextIO, color: bool | None) -> bool:
-    """Decide whether to emit ANSI colors.
-
-    ``color=True/False`` forces it. Otherwise colors are used only when the
-    stream is a terminal and the ``NO_COLOR`` environment variable
-    (https://no-color.org) is unset, so log files and CI output stay clean.
-    """
-    if color is not None:
-        return color
-    if os.environ.get("NO_COLOR"):
-        return False
-    try:
-        return stream.isatty()
-    except (AttributeError, ValueError):  # missing or closed stream
-        return False
-
-
-class _ColorFormatter(logging.Formatter):
-    """Paints each formatted record with the matching ``Colors`` helper."""
-
-    _PAINTERS: ClassVar[dict[int, Callable[[str], str]]] = {
-        logging.DEBUG: Colors.debug,
-        logging.INFO: Colors.info,
-        logging.WARNING: Colors.warning,
-        logging.ERROR: Colors.error,
-        logging.CRITICAL: Colors.error,
-    }
-
-    def __init__(self, fmt: str, use_color: Callable[[], bool]) -> None:
-        super().__init__(fmt)
-        self._use_color = use_color
-
-    def format(self, record: logging.LogRecord) -> str:
-        text = super().format(record)
-        painter = self._PAINTERS.get(record.levelno)
-        if painter is None or not self._use_color():
-            return text
-        return painter(text)
 
 
 class ErrorLogger:
@@ -549,6 +509,10 @@ class Logger:
         error_logger: ErrorWriter | None = None,
         *,
         propagate: bool = False,
+        name: str | None = None,
+        show_time: bool = False,
+        time_format: str = DEFAULT_TIME_FORMAT,
+        fmt: str | None = None,
     ) -> None:
         """
         Args:
@@ -563,20 +527,22 @@ class Logger:
                 like a logger from ``logging.getLogger``. That is what makes
                 pytest's ``caplog``, ``logging.basicConfig`` file handlers and
                 log shippers see this logger's records. Off by default.
+            name: Shown after the level (``[INFO] billing: ...``) and used as
+                the record's logger name (``caplog``, ``ErrorLogHandler``
+                context). Default: hidden, internal name ``haashi.<n>``.
+            show_time: Prefix each line with the local time.
+            time_format: ``strftime`` format for ``show_time``.
+            fmt: A full stdlib format string (``"%(asctime)s %(message)s"``)
+                that replaces the layout above.
         """
         self.error_logger = error_logger
         # Instantiated directly instead of via logging.getLogger(): getLogger
         # registers the logger in a global dict that is never cleaned up, so
         # creating Loggers repeatedly (e.g. per request) would leak forever.
-        self.logger = logging.Logger(f"haashi.{next(_logger_ids)}", level)
+        self.logger = logging.Logger(name or f"haashi.{next(_logger_ids)}", level)
         self.propagate = propagate
-
-        handler = logging.StreamHandler()
-        handler.setFormatter(_ColorFormatter(
-            "[%(levelname)s] %(message)s",
-            lambda: _color_enabled(handler.stream, color),
-        ))
-        self.logger.addHandler(handler)
+        layout = ConsoleFormat(show_time, name is not None, time_format, fmt)
+        self.logger.addHandler(console_handler(layout, color))
 
     @property
     def propagate(self) -> bool:

@@ -3,6 +3,7 @@ import io
 import json
 import logging
 import multiprocessing
+import re
 import sys
 import threading
 from collections.abc import Callable
@@ -123,7 +124,7 @@ class TestLoggerColors:
         stream.close()
         # isatty() on a closed stream raises ValueError; detection must swallow it.
         # pyright: ignore[reportPrivateUsage]
-        from haashi.utility.logger import _color_enabled
+        from haashi.utility._console import _color_enabled  # pyright: ignore[reportPrivateUsage]
 
         assert _color_enabled(stream, None) is False
 
@@ -252,6 +253,49 @@ class TestLoggerCritical:
         lg = Logger(error_logger=ErrorLogger(log_dir=tmp_path))
         lg.critical("x", exception=boom(), save_to_json=True)
         assert (tmp_path / "errors_log.json").exists()
+
+
+# ---- Logger: line layout -------------------------------------------------------
+
+class TestLoggerFormat:
+    def test_default_layout_is_unchanged(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger().warning("x")
+        assert capsys.readouterr().err == "[WARNING] x\n"
+
+    def test_name_is_shown_and_used_for_records(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        lg = Logger(name="billing")
+        lg.warning("x")
+        assert capsys.readouterr().err == "[WARNING] billing: x\n"
+        assert lg.logger.name == "billing"
+
+    def test_show_time_prefixes_the_time(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        Logger(show_time=True, time_format="%Y").warning("x")
+        err = capsys.readouterr().err
+        assert re.fullmatch(r"\d{4} \[WARNING\] x\n", err), err
+
+    def test_time_and_name_together(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger(name="api", show_time=True, time_format="T").warning("x")
+        assert capsys.readouterr().err == "T [WARNING] api: x\n"
+
+    def test_fmt_replaces_the_layout(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger(fmt="%(levelname)s|%(message)s").warning("x")
+        assert capsys.readouterr().err == "WARNING|x\n"
+
+    def test_named_loggers_are_still_independent(self) -> None:
+        a, b = Logger(name="same"), Logger(name="same", level=logging.DEBUG)
+        assert a.logger is not b.logger
+        assert a.logger.level != b.logger.level
+        assert "same" not in logging.Logger.manager.loggerDict
+
+    def test_color_still_wraps_the_whole_line(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        Logger(name="api", color=True).warning("x")
+        assert capsys.readouterr().err == Colors.warning("[WARNING] api: x") + "\n"
 
 
 # ---- Logger: propagation to stdlib logging -----------------------------------
