@@ -10,7 +10,7 @@ pip install -e ".[dev]"
 ruff check . && pyright && pytest
 ```
 
-All three must pass. CI runs them on Linux, macOS and Windows across Python 3.10 to 3.14 on `main` (Linux and Windows, Python 3.10 and 3.14, on other branches; ruff and pyright on Ubuntu only), and the **publish workflow re-runs them before anything is uploaded**.
+All three must pass. CI runs them on Linux, macOS and Windows across Python 3.10 to 3.14 on `main` (Linux only, Python 3.10 and 3.14, on other branches; ruff and pyright on Ubuntu only), and the **publish workflow re-runs them before anything is uploaded**.
 
 ## Project principles
 
