@@ -26,6 +26,8 @@ Every project rewrites the same helpers: a logger that doesn't hijack your app, 
 | An error log that doesn't lose entries | **Thread-safe** `ErrorLogger`, and **multi-process-safe** `JsonlErrorLogger` for gunicorn/uvicorn workers. |
 | Logs that stay readable at scale | Append-only JSONL with **size-based rotation**; cost stays flat as the log grows. |
 | A logger that plays nice | Independent instances, never touches the root logger, no registry leaks. Safe to create per request. |
+| A logger that speaks stdlib | `%`-style args, `LOG_LEVEL` from the environment, `caplog` support, and an `ErrorLogHandler` for any `logging` logger. |
+| Logs a machine can read | `bind(request_id=...)` context fields and a one-line-per-record **JSON mode** for Loki, Datadog or `jq`. |
 | Async without a rewrite | `haashi.aio`: **same names**, awaitable, never blocks the event loop. |
 | Fast startup (CLIs, Lambda) | **Lazy loading**, standard library only. `import haashi` costs about a bare interpreter. |
 | Types you can trust | Full hints, **pyright strict**, `py.typed` shipped. |
@@ -62,6 +64,24 @@ except Exception as exc:
     logger.error("Order failed", exception=exc, save_to_json=True, context="orders")
 ```
 
+**Context fields, JSON for your log collector, level from the environment:**
+
+```python
+log = Logger(name="api", json=True).bind(request_id="a1b2")   # level from $LOG_LEVEL
+log.info("paid %d", 42)
+# {"time": "...", "level": "INFO", "logger": "api", "message": "paid 42", "request_id": "a1b2"}
+```
+
+**Plugs into standard `logging`:**
+
+```python
+import logging
+from haashi.utility import ErrorLogHandler, JsonlErrorLogger
+
+# every logging.getLogger(...) error, from your code or a library, lands in the error log
+logging.getLogger().addHandler(ErrorLogHandler(JsonlErrorLogger("/var/log/myapp")))
+```
+
 **Backend with several workers sharing one log:**
 
 ```python
@@ -86,7 +106,8 @@ await JsonlErrorLogger("/var/log/myapp").log_error(exc, context="POST /orders")
 
 | Class | Does | Docs |
 |---|---|---|
-| `Logger` | Console logging (`debug`/`info`/`warning`/`error`/`critical`/`exception`) with optional error persistence | [Logger](docs/logger.md) |
+| `Logger` | Console logging (`debug`/`info`/`warning`/`error`/`critical`/`exception`) with `bind()` fields, text or JSON lines, and optional error persistence | [Logger](docs/logger.md) |
+| `ErrorLogHandler` | A standard `logging.Handler` that writes records to either error log | [Error logging](docs/error-logging.md#as-a-standard-logginghandler) |
 | `ErrorLogger` | Rotating JSON array error log; human-friendly, single process | [Error logging](docs/error-logging.md) |
 | `JsonlErrorLogger` | Append-only JSONL error log; high volume, many threads and processes | [Error logging](docs/error-logging.md) |
 | `FileHandler` | Atomic JSON/TXT I/O, script-relative path helpers | [FileHandler](docs/filehandler.md) |
@@ -118,15 +139,16 @@ The README is the pitch. The details live in [`docs/`](docs/README.md):
 - [Deployment recipes](docs/deployment.md): CLI, FastAPI, multi-worker, Lambda, Docker, tests
 - [Reference](docs/reference.md): exceptions, types, full signatures
 - [Troubleshooting](docs/troubleshooting.md)
-- [Contributing](docs/contributing.md) · [Releasing](RELEASING.md) · [Changelog](CHANGELOG.md)
+- [Contributing](docs/contributing.md) · [Releasing](docs/releasing.md) · [Changelog](CHANGELOG.md)
 
 ---
 
 ## Trust, by the numbers
 
 - **0** runtime dependencies
-- **3.10 → 3.14** on **Linux, macOS and Windows** in CI
+- **3.10 → 3.14** on **Linux, macOS and Windows** in CI on `main` (Linux on branches)
 - **ruff + pyright (strict) + pytest** gate every merge and every release
+- Versions and changelog by **release-please** from Conventional Commit titles
 - Releases published to PyPI via **Trusted Publishing**; no long-lived tokens
 
 ---

@@ -65,7 +65,29 @@ It must be called inside an `except` block.
 You didn't pass `exception=`. Use `logger.exception(...)` inside `except`, or pass the exception.
 
 **Debug messages don't show.**
-The default level is `WARNING`. Use `Logger(level=logging.DEBUG)`.
+With no `level`, `Logger` uses `$LOG_LEVEL`, else `WARNING`. Set `LOG_LEVEL=debug` or pass `Logger(level="debug")`.
+
+**Messages show at the wrong level / `LOG_LEVEL` is ignored.**
+An explicit `level=` always wins over `LOG_LEVEL`. If the variable is set for something else on that machine,
+pass `level=` explicitly.
+
+**`LoggingError: $LOG_LEVEL must be a level name ...`.**
+`LOG_LEVEL` holds something that isn't `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` or a number.
+
+**`caplog` (or my root handlers) see nothing.**
+`Logger` doesn't propagate by default. Use `Logger(propagate=True)` or set `logger.propagate = True`.
+
+**Each line is printed twice.**
+`propagate=True` and the root logger also has a console handler (e.g. after `logging.basicConfig()`). Turn one off.
+
+**`%(filename)s` / `%(lineno)d` point inside haashi.**
+Upgrade to 1.8.0 or newer; records carry the caller's location since then.
+
+**`LoggingError: json=True and fmt can't be combined`.**
+JSON mode has a fixed layout. Drop `fmt`, or drop `json=True`.
+
+**`ErrorLogHandler` printed a traceback to stderr instead of raising.**
+That is the stdlib handler contract: write failures go through `handleError`. Check the path and permissions it names.
 
 ## Benchmark
 

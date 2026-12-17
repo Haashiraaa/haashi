@@ -99,7 +99,9 @@ logger = Logger(error_logger=errors)
 
 ## Docker / containers
 
-Containers want logs on stderr, which `Logger` already does. For persisted error entries, mount a volume and point `log_dir` at it. Set `NO_COLOR=1`, or rely on TTY detection, to keep container logs free of ANSI codes. Make sure the container user can write to the volume.
+Containers want logs on stderr, which `Logger` already does. If a collector parses them (Loki, Datadog,
+CloudWatch Insights), use `Logger(json=True, name="myapp")` so each record is one JSON object, and set the
+level with the `LOG_LEVEL` environment variable instead of in code. For persisted error entries, mount a volume and point `log_dir` at it. Set `NO_COLOR=1`, or rely on TTY detection, to keep container logs free of ANSI codes. Make sure the container user can write to the volume.
 
 ## systemd / cron jobs
 
@@ -115,7 +117,8 @@ def test_logs_errors(tmp_path):
 ```
 
 - Point everything at pytest's `tmp_path`, or pass `log_dir`/`use_script_dir=False` so tests don't write into your repo.
-- Capture console output with `capsys` (`Logger` writes to stderr).
+- Capture console output with `capsys` (`Logger` writes to stderr), or create the logger with
+  `propagate=True` and assert on `caplog.records` (bound fields are on `record.fields`).
 - Use `-W error::RuntimeWarning` in specific tests if you want corrupt-log quarantines to fail loudly.
 
 ## Production checklist
@@ -126,3 +129,4 @@ def test_logs_errors(tmp_path):
 - [ ] `clear_errors(confirm=False)` anywhere non-interactive
 - [ ] `haashi.aio` classes used inside async handlers
 - [ ] Log directory on a local filesystem (not NFS/SMB)
+- [ ] `LOG_LEVEL` set in the service environment (and `json=True` if a collector reads stderr)
