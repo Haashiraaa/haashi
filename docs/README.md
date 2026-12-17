@@ -1,6 +1,6 @@
 # haashi documentation
 
-Technical documentation for **haashi** `1.3.x`. For the overview and pitch, see the [project README](../README.md).
+Technical documentation for **haashi** `1.8.x`. For the overview and pitch, see the [project README](../README.md).
 
 These pages explain *how things behave and why*, not just signatures. Every statement here is checked against the source in `src/haashi/`.
 
@@ -11,6 +11,8 @@ These pages explain *how things behave and why*, not just signatures. Every stat
 | Install and run something in 5 minutes | [Getting started](getting-started.md) |
 | Understand the guarantees (atomicity, locks, safety) | [Architecture](architecture.md) |
 | Log to the console and persist errors | [Logger](logger.md) → [Error logging](error-logging.md) |
+| Plug haashi into standard `logging` (`caplog`, `ErrorLogHandler`) | [Logger: bridging](logger.md#bridging-to-stdlib-logging) → [Error logging: handler](error-logging.md#as-a-standard-logginghandler) |
+| Ship JSON logs to a collector | [Logger: JSON output](logger.md#json-output) |
 | Run a backend with multiple workers | [Error logging](error-logging.md#jsonlerrorlogger) → [Deployment](deployment.md) |
 | Read/write JSON and text safely | [FileHandler](filehandler.md) |
 | Use it from FastAPI / aiohttp / asyncio | [Async API](async.md) |
@@ -24,7 +26,7 @@ These pages explain *how things behave and why*, not just signatures. Every stat
 1. [Getting started](getting-started.md)
 2. [Architecture & guarantees](architecture.md)
 3. [Logger](logger.md)
-4. [Error logging: `ErrorLogger` and `JsonlErrorLogger`](error-logging.md)
+4. [Error logging: `ErrorLogger`, `JsonlErrorLogger` and `ErrorLogHandler`](error-logging.md)
 5. [FileHandler](filehandler.md)
 6. [Benchmark](benchmark.md)
 7. [Utilities: `DateTime`, `ScreenUtil`, `Colors`](utilities.md)
@@ -33,6 +35,7 @@ These pages explain *how things behave and why*, not just signatures. Every stat
 10. [Reference](reference.md)
 11. [Troubleshooting](troubleshooting.md)
 12. [Contributing](contributing.md)
+13. [Releasing](releasing.md)
 
 ## Conventions
 

@@ -28,9 +28,9 @@ Everything public is reachable from one place:
 
 ```python
 from haashi.utility import (
-    Logger, ErrorLogger, JsonlErrorLogger, FileHandler,
+    Logger, ErrorLogger, JsonlErrorLogger, ErrorLogHandler, FileHandler,
     ScreenUtil, DateTime, Colors, Benchmark,
-    UtilityError, FileOperationError, InvalidJsonFormatError, LoggingError,
+    UtilityError, FileOperationError, InvalidJsonFormatError, LoggingError, LoggedError,
     BenchmarkError, InvalidFunctionError, BenchmarkTimeoutError,
 )
 ```
@@ -54,6 +54,10 @@ print(fh.read_json("out/run.json"))
 per_call = Benchmark(logger=logger).measure_time(lambda: sum(range(100_000)), run_times=10)
 logger.info(f"{per_call:.6f}s per call")
 ```
+
+Without a `level`, `Logger()` uses the `LOG_LEVEL` environment variable (`LOG_LEVEL=debug python app.py`),
+and `WARNING` when it is unset. Messages take stdlib-style arguments, formatted only when shown:
+`logger.debug("rows=%d", len(rows))`. See [Logger](logger.md) for `name`, `show_time`, `bind()` and JSON output.
 
 ## Persisting errors
 
