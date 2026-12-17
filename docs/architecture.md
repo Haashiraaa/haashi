@@ -14,6 +14,7 @@ src/haashi/
 │   ├── logger.py            # Logger, ErrorLogger, JsonlErrorLogger
 │   ├── handlers.py          # ErrorLogHandler (stdlib logging.Handler)
 │   ├── _console.py          # console line layout and colors for Logger (internal)
+│   ├── _levels.py           # level names and LOG_LEVEL (internal)
 │   ├── filehandler.py       # FileHandler
 │   ├── benchmark.py         # Benchmark
 │   ├── uiux.py              # ScreenUtil, Colors

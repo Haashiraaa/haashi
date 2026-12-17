@@ -299,6 +299,66 @@ class TestLoggerFormat:
         assert capsys.readouterr().err == Colors.warning("[WARNING] api: x") + "\n"
 
 
+# ---- Logger: levels and stdlib-style calls ---------------------------------------
+
+class TestLoggerLevelsAndArgs:
+    def test_level_comes_from_log_level_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("LOG_LEVEL", "debug")
+        assert Logger().level == logging.DEBUG
+        assert Logger(logging.ERROR).level == logging.ERROR
+
+    def test_level_names_and_setter(self) -> None:
+        lg = Logger(level="info")
+        assert lg.level == logging.INFO
+        lg.level = "error"
+        assert lg.logger.level == logging.ERROR
+        assert lg.is_enabled_for("critical")
+        assert not lg.is_enabled_for(logging.WARNING)
+
+    def test_args_are_percent_formatted(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger("debug").debug("rows=%d of %s", 3, "x")
+        assert capsys.readouterr().err == "[DEBUG] rows=3 of x\n"
+
+    def test_args_are_not_formatted_when_hidden(self) -> None:
+        class Loud:
+            def __str__(self) -> str:
+                raise AssertionError("formatted a hidden message")
+
+        Logger("warning").info("value: %s", Loud())
+
+    def test_percent_without_args_is_left_alone(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        Logger().warning("100% done")
+        assert capsys.readouterr().err == "[WARNING] 100% done\n"
+
+    def test_log_takes_any_level(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger().log("error", "code %d", 7)
+        assert capsys.readouterr().err == "[ERROR] code 7\n"
+
+    @pytest.mark.parametrize("method", ["warning", "error", "critical", "log"])
+    def test_location_fields_point_at_the_caller(
+        self, method: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        lg = Logger(fmt="%(funcName)s %(filename)s")
+        if method == "log":
+            lg.log(logging.WARNING, "x")
+        else:
+            getattr(lg, method)("x")
+        name = "test_location_fields_point_at_the_caller"
+        assert capsys.readouterr().err == f"{name} test_logger.py\n"
+
+    def test_exception_location_points_at_the_caller(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        try:
+            raise ValueError("bad")
+        except ValueError:
+            Logger(fmt="%(funcName)s").exception("x")
+        first = capsys.readouterr().err.splitlines()[0]
+        assert first == "test_exception_location_points_at_the_caller"
+
+
 # ---- Logger.bind ------------------------------------------------------------------
 
 class TestLoggerBind:
