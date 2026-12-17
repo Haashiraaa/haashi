@@ -8,6 +8,7 @@ import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -296,6 +297,59 @@ class TestLoggerFormat:
     ) -> None:
         Logger(name="api", color=True).warning("x")
         assert capsys.readouterr().err == Colors.warning("[WARNING] api: x") + "\n"
+
+
+# ---- Logger.bind ------------------------------------------------------------------
+
+class TestLoggerBind:
+    def test_fields_are_appended_to_the_line(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        Logger().bind(request_id="a1", user=7).warning("paid")
+        assert capsys.readouterr().err == "[WARNING] paid request_id=a1 user=7\n"
+
+    def test_ambiguous_values_are_quoted(self, capsys: pytest.CaptureFixture[str]) -> None:
+        Logger().bind(note="two words", empty="").warning("x")
+        assert capsys.readouterr().err == '[WARNING] x note="two words" empty=""\n'
+
+    def test_parent_is_unchanged(self, capsys: pytest.CaptureFixture[str]) -> None:
+        parent = Logger()
+        child = parent.bind(a=1)
+        parent.warning("plain")
+        assert capsys.readouterr().err == "[WARNING] plain\n"
+        assert parent.fields == {}
+        assert child.fields == {"a": 1}
+
+    def test_binding_again_merges_and_overrides(self) -> None:
+        lg = Logger().bind(a=1, b=2).bind(b=3, c=4)
+        assert lg.fields == {"a": 1, "b": 3, "c": 4}
+
+    def test_child_shares_the_underlying_logger(self) -> None:
+        parent = Logger(level=logging.INFO)
+        assert parent.bind(a=1).logger is parent.logger
+
+    def test_fields_come_before_the_traceback(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        try:
+            raise ValueError("bad")
+        except ValueError:
+            Logger().bind(job=5).exception("failed")
+        first, *rest = capsys.readouterr().err.splitlines()
+        assert first == "[ERROR] failed job=5"
+        assert rest[0].startswith("Traceback")
+
+    def test_fields_are_on_the_record(self, caplog: pytest.LogCaptureFixture) -> None:
+        Logger(propagate=True).bind(a=1).warning("x")
+        assert getattr(caplog.records[0], "fields") == {"a": 1}  # noqa: B009
+
+    def test_bound_context_is_used_when_persisting(self, tmp_path: Path) -> None:
+        writer = JsonlErrorLogger(log_dir=tmp_path)
+        lg = Logger(error_logger=writer).bind(context="job-42")
+        lg.error("x", exception=boom(), save_to_json=True)
+        lg.error("y", exception=boom(), save_to_json=True, context="explicit")
+        contexts = [cast("dict[str, str]", e)["context"] for e in writer.view_error_entries()]
+        assert contexts == ["job-42", "explicit"]
 
 
 # ---- Logger: propagation to stdlib logging -----------------------------------

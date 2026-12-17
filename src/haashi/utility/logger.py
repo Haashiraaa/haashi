@@ -12,7 +12,7 @@ import sys
 import threading
 import traceback
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -541,6 +541,7 @@ class Logger:
         # creating Loggers repeatedly (e.g. per request) would leak forever.
         self.logger = logging.Logger(name or f"haashi.{next(_logger_ids)}", level)
         self.propagate = propagate
+        self._fields: dict[str, Any] = {}
         layout = ConsoleFormat(show_time, name is not None, time_format, fmt)
         self.logger.addHandler(console_handler(layout, color))
 
@@ -559,17 +560,44 @@ class Logger:
         self.logger.parent = logging.getLogger() if value else None
         self.logger.propagate = value
 
+    @property
+    def fields(self) -> dict[str, Any]:
+        """A copy of the fields bound with :meth:`bind` (empty if none)."""
+        return dict(self._fields)
+
+    def bind(self, **fields: Any) -> Logger:
+        """Return a logger that adds ``fields`` to every line it logs.
+
+        The new logger shares this one's handlers, level and error logger;
+        only the fields differ, and this logger is left unchanged. Binding
+        again adds to (and can override) the fields already bound. A bound
+        ``context`` is also the default ``context`` of persisted errors.
+
+        Example:
+            >>> log = Logger(level=logging.INFO).bind(request_id="a1b2")
+            >>> log.bind(user=42).info("paid")
+            [INFO] paid request_id=a1b2 user=42
+        """
+        child = object.__new__(type(self))
+        child.__dict__.update(self.__dict__)
+        child._fields = {**self._fields, **fields}
+        return child
+
+    def _log(self, level: int, text: str, *, exc_info: bool = False) -> None:
+        extra = {"fields": self._fields} if self._fields else None
+        self.logger.log(level, text, exc_info=exc_info, extra=extra)
+
     def info(self, message: Any) -> None:
         """Log an informational message."""
-        self.logger.info(str(message))
+        self._log(logging.INFO, str(message))
 
     def debug(self, message: Any) -> None:
         """Log a debug message (visible only at DEBUG level)."""
-        self.logger.debug(str(message))
+        self._log(logging.DEBUG, str(message))
 
     def warning(self, message: Any) -> None:
         """Log a warning."""
-        self.logger.warning(str(message))
+        self._log(logging.WARNING, str(message))
 
     def _persist(
         self,
@@ -582,12 +610,14 @@ class Logger:
         writer = error_logger or self.error_logger
         if writer is None:
             writer = self.error_logger = ErrorLogger()
+        if context is None and "context" in self._fields:
+            context = str(self._fields["context"])
         return writer.log_error(
             exception, context=context, path=path, use_script_dir=use_script_dir)
 
     def _log_persisted(
         self,
-        emit: Callable[[str], None],
+        level: int,
         message: Any,
         error_logger: ErrorWriter | None,
         path: PathLike | None,
@@ -605,7 +635,7 @@ class Logger:
             saved_to = self._persist(
                 exception, error_logger, path, use_script_dir, context)
             text = f"{text}\nSee {saved_to} for details"
-        emit(text)
+        self._log(level, text)
 
     def error(
         self,
@@ -633,7 +663,7 @@ class Logger:
             LoggingError: If ``save_to_json=True`` without an ``exception``.
         """
         self._log_persisted(
-            self.logger.error, message, error_logger, path, exception,
+            logging.ERROR, message, error_logger, path, exception,
             save_to_json, use_script_dir, context)
 
     def critical(
@@ -664,7 +694,7 @@ class Logger:
             ...     raise SystemExit(1)
         """
         self._log_persisted(
-            self.logger.critical, message, error_logger, path, exception,
+            logging.CRITICAL, message, error_logger, path, exception,
             save_to_json, use_script_dir, context)
 
     def exception(
@@ -699,4 +729,4 @@ class Logger:
             saved_to = self._persist(
                 exc, error_logger, path, use_script_dir, context)
             text = f"{text}\nSee {saved_to} for details"
-        self.logger.error(text, exc_info=True)
+        self._log(logging.ERROR, text, exc_info=True)

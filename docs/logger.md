@@ -114,6 +114,24 @@ except Exception:
 
 **Raises** `LoggingError` if called outside an `except` block.
 
+### `bind(**fields)`
+
+Returns a logger that appends `key=value` pairs to every line, for request ids, user ids, job names and
+the like. It shares the original's handlers, level and error logger; the original is unchanged.
+
+```python
+log = Logger(level=logging.INFO).bind(request_id="a1b2")
+log.info("charging")                      # [INFO] charging request_id=a1b2
+log.bind(user=42, note="first try").info("paid")
+# [INFO] paid request_id=a1b2 user=42 note="first try"
+```
+
+- Binding again merges with (and can override) the fields already bound. `logger.fields` returns a copy.
+- Values that are empty or contain spaces, `"` or `=` are quoted.
+- The fields are on each record as `record.fields` (a dict), so `caplog` and your own handlers can read them.
+- A bound `context` is the default `context` when an error is persisted (`save_to_json=True`) and for
+  [`ErrorLogHandler`](error-logging.md#as-a-standard-logginghandler). An explicit `context=` still wins.
+
 ## Using a custom persister
 
 ```python

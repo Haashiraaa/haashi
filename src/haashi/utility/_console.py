@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from collections.abc import Callable
-from typing import ClassVar, NamedTuple, TextIO
+from typing import Any, ClassVar, NamedTuple, TextIO, cast
 
 from .uiux import Colors
 
@@ -42,6 +43,25 @@ class ConsoleFormat(NamedTuple):
         return " ".join(parts)
 
 
+def record_fields(record: logging.LogRecord) -> dict[str, Any]:
+    """Fields bound with ``Logger.bind`` (``{}`` for any other record)."""
+    fields = getattr(record, "fields", None)
+    return cast("dict[str, Any]", fields) if isinstance(fields, dict) else {}
+
+
+def _field(key: str, value: Any) -> str:
+    text = str(value)
+    if not text or any(c.isspace() or c in "\"=" for c in text):
+        text = json.dumps(text)  # quote values that would be ambiguous
+    return f"{key}={text}"
+
+
+def format_fields(record: logging.LogRecord) -> str:
+    """`` key=value key2="two words"`` for the record's bound fields."""
+    fields = record_fields(record)
+    return "".join(f" {_field(k, v)}" for k, v in fields.items())
+
+
 def _color_enabled(stream: TextIO, color: bool | None) -> bool:
     """Decide whether to emit ANSI colors.
 
@@ -73,6 +93,9 @@ class _ColorFormatter(logging.Formatter):
     def __init__(self, layout: ConsoleFormat, use_color: Callable[[], bool]) -> None:
         super().__init__(layout.pattern(), layout.time_format)
         self._use_color = use_color
+
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        return super().formatMessage(record) + format_fields(record)
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
