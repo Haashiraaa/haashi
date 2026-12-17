@@ -18,6 +18,7 @@ Importing `haashi` does not import `asyncio`; the cost is opt-in via `haashi.aio
 | `JsonlErrorLogger` | `log_error`, `view_error_entries`, `clear_errors` are `async` |
 | `Benchmark` | `measure_time` is `async` |
 | `Logger`, `DateTime`, `Colors`, all exceptions | Re-exported **unchanged** (same objects as in `haashi.utility`). Logging a line is fast and needs no `await`. |
+| `ErrorLogHandler` | Not re-exported: a `logging.Handler` is called synchronously by `logging`. Import it from `haashi.utility`; in a busy event loop prefer `JsonlErrorLogger` (one append per error). |
 
 Signatures match the sync classes parameter-for-parameter, in the same order. A test enforces this. The single intentional difference: `Benchmark.measure_time(suppress_output=False)` (see below).
 
