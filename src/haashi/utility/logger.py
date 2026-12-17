@@ -514,6 +514,7 @@ class Logger:
         show_time: bool = False,
         time_format: str = DEFAULT_TIME_FORMAT,
         fmt: str | None = None,
+        json: bool = False,
     ) -> None:
         """
         Args:
@@ -537,6 +538,13 @@ class Logger:
             time_format: ``strftime`` format for ``show_time``.
             fmt: A full stdlib format string (``"%(asctime)s %(message)s"``)
                 that replaces the layout above.
+            json: Print one JSON object per line (``time``, ``level``,
+                ``message``, bound fields, ``exception``) for log
+                collectors. Never colored; ``show_time`` is implied.
+
+        Raises:
+            LoggingError: If ``json`` and ``fmt`` are both given, or the
+                level is unknown.
         """
         self.error_logger = error_logger
         # Instantiated directly instead of via logging.getLogger(): getLogger
@@ -546,7 +554,9 @@ class Logger:
             name or f"haashi.{next(_logger_ids)}", resolve_level(level))
         self.propagate = propagate
         self._fields: dict[str, Any] = {}
-        layout = ConsoleFormat(show_time, name is not None, time_format, fmt)
+        if json and fmt is not None:
+            raise LoggingError("json=True and fmt can't be combined")
+        layout = ConsoleFormat(show_time, name is not None, time_format, fmt, json)
         self.logger.addHandler(console_handler(layout, color))
 
     @property

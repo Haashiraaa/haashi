@@ -71,7 +71,7 @@ class ErrorWriter(Protocol):
 ```python
 # Logger
 Logger(level=None, color=None, error_logger=None, *, propagate=False,
-       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None)
+       name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None, json=False)
   .debug(msg, *args) .info(msg, *args) .warning(msg, *args) .log(level, msg, *args)
   .level (settable, names ok)          .is_enabled_for(level) -> bool
   .bind(**fields) -> Logger           .fields -> dict
