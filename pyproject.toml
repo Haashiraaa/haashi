@@ -59,8 +59,8 @@ include = ["haashi", "haashi.*"]
 haashi = ["py.typed"]
 
 [tool.setuptools.dynamic]
-# Read statically from src/haashi/__init__.py. To bump the version edit
-# __version__ there (keep it a plain string literal) and nowhere else.
+# Read statically from src/haashi/__init__.py, where release-please bumps it
+# (see docs/releasing.md). Never bump it by hand.
 version = {attr = "haashi.__version__"}
 
 [tool.pytest.ini_options]

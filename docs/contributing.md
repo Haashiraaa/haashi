@@ -10,7 +10,7 @@ pip install -e ".[dev]"
 ruff check . && pyright && pytest
 ```
 
-All three must pass. CI runs them on Linux, macOS and Windows across Python 3.10 to 3.14 (ruff and pyright on Ubuntu only), and the **publish workflow re-runs them before anything is uploaded**.
+All three must pass. CI runs them on Linux, macOS and Windows across Python 3.10 to 3.14 on `main` (Linux and Windows, Python 3.10 and 3.14, on other branches; ruff and pyright on Ubuntu only), and the **publish workflow re-runs them before anything is uploaded**.
 
 ## Project principles
 
@@ -59,8 +59,9 @@ All three must pass. CI runs them on Linux, macOS and Windows across Python 3.10
 
 - `README.md` is the pitch: benefits, a short tour, links. No deep detail.
 - `docs/` is the technical reference. Keep claims verifiable against the source, and update the relevant page in the same PR as the code.
-- User-visible changes go in `CHANGELOG.md` under `## [Unreleased]`.
+- Don't edit `CHANGELOG.md`: it is written from the pull request titles, so give each pull request a
+  [Conventional Commits](https://www.conventionalcommits.org/) title (`feat: ...`, `fix: ...`).
 
 ## Releasing
 
-Releases are tag-driven; see [RELEASING.md](../RELEASING.md). A PyPI version can never be re-uploaded, so fix forward with the next patch.
+Releases are automated with release-please; see [releasing.md](releasing.md). A PyPI version can never be re-uploaded, so fix forward with the next patch.
