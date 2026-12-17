@@ -24,6 +24,15 @@ class LoggingError(UtilityError):
     """
 
 
+class LoggedError(LoggingError):
+    """Stands in for the exception of a log record that had none.
+
+    ``ErrorLogHandler`` persists ``logger.error("disk full")`` (no
+    ``exc_info``) as a ``LoggedError("disk full")``, so every entry in an error
+    log has the same shape. You never need to raise it yourself.
+    """
+
+
 class BenchmarkError(UtilityError):
     """Raised when a benchmark run fails unexpectedly."""
 

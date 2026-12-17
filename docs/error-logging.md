@@ -190,6 +190,37 @@ logger.error("failed", exception=exc, save_to_json=True, context="job-42")
 logger.critical("fatal", exception=exc, save_to_json=True)
 ```
 
+## As a standard `logging.Handler`
+
+`ErrorLogHandler` puts either error log behind the stdlib handler API, so records from **any** logger
+(your own `logging.getLogger(__name__)`, a library, or `Logger(...).logger`) are persisted without
+calling `save_to_json` yourself.
+
+```python
+ErrorLogHandler(writer=None, level=logging.ERROR, *, path=None, use_script_dir=True,
+                context=None, only_exceptions=False)
+```
+
+```python
+import logging
+from haashi.utility import ErrorLogHandler, JsonlErrorLogger
+
+logging.getLogger().addHandler(ErrorLogHandler(JsonlErrorLogger("/var/log/myapp")))
+
+log = logging.getLogger("billing")
+try:
+    charge()
+except Exception:
+    log.exception("charge failed")                 # stored with its traceback
+log.error("card declined", extra={"context": "POST /orders"})
+```
+
+- `writer` defaults to `JsonlErrorLogger()`; any `ErrorWriter` works.
+- A record with an exception (`exception()`, `exc_info=True`) stores that exception. A record without one is
+  stored as a `LoggedError` whose message is the formatted log message; `only_exceptions=True` skips those.
+- `context` is `extra={"context": ...}` if given, else the handler's `context`, else the logger's name.
+- A failing write is reported through `handleError` (printed to stderr), never raised, like every stdlib handler.
+
 ## Async
 
 `haashi.aio.ErrorLogger` and `haashi.aio.JsonlErrorLogger` wrap the sync classes with `asyncio.to_thread`, sharing the same locks, so mixing sync and async callers in one process is safe. See [Async API](async.md).

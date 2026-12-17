@@ -8,6 +8,7 @@ UtilityError
 ├── FileOperationError        FileHandler read/write/path failures
 ├── InvalidJsonFormatError    data can't be represented as (strict) JSON
 ├── LoggingError              Logger / error-logger misuse or lock timeout
+│   └── LoggedError           stands in for a log record without an exception (ErrorLogHandler)
 ├── BenchmarkError            the benchmarked function raised
 ├── InvalidFunctionError      a non-callable was passed to Benchmark
 └── BenchmarkTimeoutError     reserved for future timeout support
@@ -91,6 +92,10 @@ JsonlErrorLogger(log_dir=None, *, max_bytes=None, backups=3, fsync=False, lock_t
              utc_offset_hours=0) -> Path
   .view_error_entries(path=None, limit=10, use_script_dir=True) -> list
   .clear_errors(path=None, use_script_dir=True, *, confirm=True) -> bool
+
+# ErrorLogHandler (logging.Handler)
+ErrorLogHandler(writer=None, level=logging.ERROR, *, path=None, use_script_dir=True,
+                context=None, only_exceptions=False)
 
 # FileHandler
 FileHandler(logger=None)
