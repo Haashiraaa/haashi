@@ -2,11 +2,9 @@
 
 All notable changes to haashi are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-
+This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+From 1.4.0 on, entries are written by release-please from the commit messages on `main`
+(see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
 ## [1.3.2] - 2026-10-03 - CI Expansion & Test Reorganization
 

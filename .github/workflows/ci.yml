@@ -1,74 +1,103 @@
-
 name: CI
 
+# Runs on every push to any branch (so a branch is checked before it is ever merged) and can
+# be started by hand. It does not run on tags. The single job `ci-ok` at the bottom is the
+# one to mark as required in GitHub's branch protection: it is green only if everything
+# above it is green.
+#
+# Jobs only run for what changed, to save Actions minutes (the `changes` job,
+# .github/scripts/ci_changes.sh): the checks run when src/, tests/ or pyproject.toml changed,
+# and never for a pull request titled `docs: ...`. A change to CI itself, or any doubt, runs
+# everything. A skipped job counts as passed in `ci-ok` only when `changes` said to skip it.
+#
+# The release pull request (branch release-please--...) and the "chore(main): release X.Y.Z"
+# commit it lands on main only change version numbers and CHANGELOG.md, and the code in them
+# was already tested on its own branch and on main, so `changes` skips the checks there.
+# `ci-ok` still runs, so the release pull request can satisfy branch protection. PyPI
+# publishing (publish.yml) re-runs lint, types and tests on the tag before uploading.
+#
+# The test matrix is wide on main (3 OSes x Python 3.10 to 3.14) and Ubuntu-only elsewhere.
 on:
   push:
-    branches: ['**']
-  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+# A new push to the same branch cancels the run that is still going for the old one,
+# except on main, where every commit is checked.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
-# Cancel superseded runs on the same branch/PR, never on main.
-# Push runs and PR runs use different groups, so they can't cancel each other.
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
 jobs:
-  plan:
-    runs-on: ubuntu-latest
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read     # to read the branch's pull request title
     outputs:
-      os: ${{ steps.matrix.outputs.os }}
-      python: ${{ steps.matrix.outputs.python }}
+      code: ${{ steps.decide.outputs.code }}
+      os: ${{ steps.decide.outputs.os }}
+      python: ${{ steps.decide.outputs.python }}
     steps:
-      - id: matrix
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # to compare the branch with main
+      - id: decide
         env:
+          EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ "$REF" = "refs/heads/main" ] || [ "$BASE_REF" = "main" ]; then
-            echo "Full matrix (main or PR into main)"
-            echo 'os=["ubuntu-latest","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT"
-            echo 'python=["3.10","3.11","3.12","3.13","3.14"]' >> "$GITHUB_OUTPUT"
-          else
-            echo "Reduced matrix (feature branch)"
-            echo 'os=["ubuntu-latest","windows-latest"]' >> "$GITHUB_OUTPUT"
-            echo 'python=["3.10","3.14"]' >> "$GITHUB_OUTPUT"
-          fi
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          REPO: ${{ github.repository }}
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/ci_changes.sh
 
-  test:
-    needs: plan
+  checks:
+    name: Checks (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.plan.outputs.os) }}
-        python-version: ${{ fromJSON(needs.plan.outputs.python) }}
+        os: ${{ fromJSON(needs.changes.outputs.os) }}
+        python-version: ${{ fromJSON(needs.changes.outputs.python) }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Install package with dev dependencies
+      - name: Install
         run: pip install -e ".[dev]"
 
       - name: Lint (ruff)
-        if: matrix.os == 'ubuntu-latest'
+        if: startsWith(matrix.os, 'ubuntu')
         run: ruff check .
 
-      - name: Type check (pyright)
-        if: matrix.os == 'ubuntu-latest'
+      - name: Types (pyright)
+        if: startsWith(matrix.os, 'ubuntu')
         run: pyright
 
       - name: Tests
-        run: pytest --cov=haashi --cov-report=term-missing
+        run: pytest --cov=haashi --cov-report=term:skip-covered
 
   build:
-    runs-on: ubuntu-latest
+    name: Build and smoke-test the wheel
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -99,18 +128,37 @@ jobs:
           print("ok", haashi.__version__)
           PY
 
-  # Single stable check name for branch protection. The test matrix job names
-  # change between the full and reduced matrix, so you can't require them directly.
-  ci-ok:
-    if: always()
-    needs: [test, build]
-    runs-on: ubuntu-latest
+  commit-style:
+    # Advisory only: it warns, it never fails. The changelog is written from commit messages,
+    # and a message that is not in the usual `type: summary` form is silently left out of it.
+    name: Commit messages (advisory)
+    if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release-please--')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - name: Fail if any required job failed or was cancelled
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/check_commit_messages.py origin/main
+
+  ci-ok:
+    name: ci-ok
+    needs: [changes, checks, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Everything required passed
+        # a job may be skipped only when `changes` worked and said it was not needed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHECKS: ${{ needs.checks.result }}
+          BUILD: ${{ needs.build.result }}
         run: |
-          echo "Results: $RESULTS"
-          case "$RESULTS" in
-            *failure*|*cancelled*|*skipped*) exit 1 ;;
-          esac
+          echo "changes: $CHANGES (code=$CODE)"
+          echo "checks:  $CHECKS"
+          echo "build:   $BUILD"
+          test "$CHANGES" = "success"
+          if [ "$CODE" = "true" ]; then want=success; else want=skipped; fi
+          test "$CHECKS" = "$want"
+          test "$BUILD" = "$want"

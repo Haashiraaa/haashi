@@ -17,7 +17,7 @@ These pages explain *how things behave and why*, not just signatures. Every stat
 | Time a function | [Benchmark](benchmark.md) |
 | Look up an exception or signature | [Reference](reference.md) |
 | Fix something that isn't working | [Troubleshooting](troubleshooting.md) |
-| Contribute or cut a release | [Contributing](contributing.md), [RELEASING](../RELEASING.md) |
+| Contribute or cut a release | [Contributing](contributing.md), [Releasing](releasing.md) |
 
 ## Page index
 
