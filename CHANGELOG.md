@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.6.0](https://github.com/Haashiraaa/haashi/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* **logger:** add name, show_time and fmt layout options ([#4](https://github.com/Haashiraaa/haashi/issues/4)) ([0c3ac70](https://github.com/Haashiraaa/haashi/commit/0c3ac703f11310493741aad6bac2719397bdc283))
+
 ## [1.5.0](https://github.com/Haashiraaa/haashi/compare/v1.4.0...v1.5.0) (2026-12-17)
 
 
