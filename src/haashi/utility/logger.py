@@ -20,6 +20,7 @@ from ._atomic import atomic_write_text, replace_file
 from ._console import DEFAULT_TIME_FORMAT, ConsoleFormat, console_handler
 from ._datetime import DateTime
 from ._filelock import file_lock
+from ._levels import parse_level, resolve_level
 from ._paths import detect_script_dir, resolve_log_path  # noqa: F401 # type: ignore
 from ._types import ErrorWriter, JSONType, PathLike
 from .exceptions import LoggingError
@@ -504,7 +505,7 @@ class Logger:
 
     def __init__(
         self,
-        level: int = logging.WARNING,
+        level: int | str | None = None,
         color: bool | None = None,
         error_logger: ErrorWriter | None = None,
         *,
@@ -516,7 +517,9 @@ class Logger:
     ) -> None:
         """
         Args:
-            level: Logging level (logging.INFO, logging.DEBUG, ...).
+            level: Lowest level shown: ``logging.INFO``, ``"info"``, ``20``...
+                ``None`` (default) reads the ``LOG_LEVEL`` environment
+                variable, and falls back to ``WARNING`` when it is unset.
             color: ``None`` (default) colors output only on a terminal;
                 ``True`` / ``False`` force colors on / off.
             error_logger: Default ErrorLogger used whenever ``save_to_json``
@@ -539,7 +542,8 @@ class Logger:
         # Instantiated directly instead of via logging.getLogger(): getLogger
         # registers the logger in a global dict that is never cleaned up, so
         # creating Loggers repeatedly (e.g. per request) would leak forever.
-        self.logger = logging.Logger(name or f"haashi.{next(_logger_ids)}", level)
+        self.logger = logging.Logger(
+            name or f"haashi.{next(_logger_ids)}", resolve_level(level))
         self.propagate = propagate
         self._fields: dict[str, Any] = {}
         layout = ConsoleFormat(show_time, name is not None, time_format, fmt)
@@ -559,6 +563,19 @@ class Logger:
         # alone would go nowhere: hang it under the root while enabled.
         self.logger.parent = logging.getLogger() if value else None
         self.logger.propagate = value
+
+    @property
+    def level(self) -> int:
+        """The lowest level shown. Settable with a number or a name: ``"debug"``."""
+        return self.logger.level
+
+    @level.setter
+    def level(self, value: int | str) -> None:
+        self.logger.setLevel(parse_level(value))
+
+    def is_enabled_for(self, level: int | str) -> bool:
+        """Whether a message at ``level`` would be shown (skip costly work if not)."""
+        return self.logger.isEnabledFor(parse_level(level))
 
     @property
     def fields(self) -> dict[str, Any]:
@@ -583,21 +600,43 @@ class Logger:
         child._fields = {**self._fields, **fields}
         return child
 
-    def _log(self, level: int, text: str, *, exc_info: bool = False) -> None:
+    def _log(
+        self,
+        level: int,
+        text: str,
+        args: tuple[Any, ...] = (),
+        *,
+        exc_info: bool = False,
+        depth: int = 1,
+    ) -> None:
+        """Emit one record. ``depth``: frames between the caller's code and here,
+        so ``%(filename)s``, ``%(lineno)d`` and ``%(funcName)s`` name the caller."""
         extra = {"fields": self._fields} if self._fields else None
-        self.logger.log(level, text, exc_info=exc_info, extra=extra)
+        self.logger.log(
+            level, text, *args, exc_info=exc_info, extra=extra, stacklevel=depth + 2)
 
-    def info(self, message: Any) -> None:
-        """Log an informational message."""
-        self._log(logging.INFO, str(message))
+    def log(self, level: int | str, message: Any, *args: Any) -> None:
+        """Log ``message`` at any level, e.g. ``logger.log("info", "hi")``.
 
-    def debug(self, message: Any) -> None:
-        """Log a debug message (visible only at DEBUG level)."""
-        self._log(logging.DEBUG, str(message))
+        ``args`` are %-formatted into ``message`` like the stdlib, and only
+        if the record is shown.
+        """
+        self._log(parse_level(level), str(message), args)
 
-    def warning(self, message: Any) -> None:
-        """Log a warning."""
-        self._log(logging.WARNING, str(message))
+    def info(self, message: Any, *args: Any) -> None:
+        """Log an informational message (``args``: %-style, like the stdlib)."""
+        self._log(logging.INFO, str(message), args)
+
+    def debug(self, message: Any, *args: Any) -> None:
+        """Log a debug message (visible only at DEBUG level).
+
+        ``logger.debug("rows=%d", len(rows))`` formats only when DEBUG is on.
+        """
+        self._log(logging.DEBUG, str(message), args)
+
+    def warning(self, message: Any, *args: Any) -> None:
+        """Log a warning (``args``: %-style, like the stdlib)."""
+        self._log(logging.WARNING, str(message), args)
 
     def _persist(
         self,
@@ -635,7 +674,7 @@ class Logger:
             saved_to = self._persist(
                 exception, error_logger, path, use_script_dir, context)
             text = f"{text}\nSee {saved_to} for details"
-        self._log(level, text)
+        self._log(level, text, depth=2)
 
     def error(
         self,

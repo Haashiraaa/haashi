@@ -4,13 +4,13 @@
 Console logging with optional persistence of errors.
 
 ```python
-Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False,
+Logger(level=None, color=None, error_logger=None, *, propagate=False,
        name=None, show_time=False, time_format="%Y-%m-%d %H:%M:%S", fmt=None)
 ```
 
 | Parameter | Description |
 |---|---|
-| `level` | Minimum level shown (`logging.DEBUG`, `INFO`, ...). Default `WARNING`. |
+| `level` | Minimum level shown: `logging.DEBUG`, `"debug"`, `10`... `None` (default) reads the `LOG_LEVEL` environment variable, else `WARNING`. |
 | `color` | `None`: color only on a terminal. `True` / `False` force it. |
 | `error_logger` | Default persister used when `save_to_json=True`. Any [`ErrorWriter`](architecture.md#the-errorwriter-protocol): `ErrorLogger`, `JsonlErrorLogger`, or your own. |
 | `name` | Shown after the level (`[INFO] billing: ...`) and used as the record's logger name. Default: hidden (`haashi.<n>`). |
@@ -19,7 +19,7 @@ Logger(level=logging.WARNING, color=None, error_logger=None, *, propagate=False,
 | `fmt` | A full stdlib format string (`"%(asctime)s %(levelname)s %(message)s"`) that replaces the layout. |
 | `propagate` | Also hand every record to the root logger's handlers. See [Bridging to stdlib logging](#bridging-to-stdlib-logging). |
 
-Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`), `logger.propagate` (settable).
+Attributes: `logger.logger` (the underlying `logging.Logger`), `logger.error_logger` (default persister or `None`), `logger.propagate` and `logger.level` (both settable; `level` takes names too).
 
 ## Behavior
 
@@ -43,9 +43,24 @@ With `color=None`, color is used only when the stream is a terminal **and** [`NO
 
 ## Methods
 
-### `debug(message)`, `info(message)`, `warning(message)`
+### `debug(message, *args)`, `info(message, *args)`, `warning(message, *args)`, `log(level, message, *args)`
 
-`message` may be any object (converted with `str`).
+`message` may be any object (converted with `str`). Like the stdlib, `args` are %-formatted into it only
+when the record is actually shown, so `logger.debug("rows=%d", len(rows))` costs nothing at `INFO`. Without
+`args`, a `%` in the message is printed as is. `log` takes the level as a number or a name.
+
+`%(filename)s`, `%(lineno)d` and `%(funcName)s` in a custom `fmt` point at your code, not at haashi.
+
+`is_enabled_for(level)` tells whether a level would be shown, to skip expensive work.
+
+### Level from the environment
+
+With no `level` argument, `Logger()` reads `LOG_LEVEL` (`DEBUG`, `info`, `20`, ...), so a deployment can turn
+on debug output without a code change. An explicit `level` always wins. An unknown value raises
+`LoggingError` naming `$LOG_LEVEL`, rather than silently logging at the wrong level.
+
+> `error()`, `critical()` and `exception()` keep their existing positional parameters, so they don't take
+> `*args`; use an f-string there.
 
 ### `error(...)`
 
