@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.5.0](https://github.com/Haashiraaa/haashi/compare/v1.4.0...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* **logger:** add propagate option so caplog and root handlers see records ([#3](https://github.com/Haashiraaa/haashi/issues/3)) ([2ce26c5](https://github.com/Haashiraaa/haashi/commit/2ce26c5436f6f4ce2279665f0e21fb0819ec5d2e))
+
 ## [1.4.0](https://github.com/Haashiraaa/haashi/compare/v1.3.2...v1.4.0) (2026-12-17)
 
 
