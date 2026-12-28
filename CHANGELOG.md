@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 1.4.0 on, entries are written by release-please from the commit messages on `main`
 (see [docs/releasing.md](docs/releasing.md)); don't edit them by hand.
 
+## [1.8.2](https://github.com/Haashiraaa/haashi/compare/v1.8.1...v1.8.2) (2026-12-28)
+
+
+### Documentation
+
+* change the license to Apache-2.0 ([#16](https://github.com/Haashiraaa/haashi/issues/16)) ([1bf6e5c](https://github.com/Haashiraaa/haashi/commit/1bf6e5cb34f07c7f578812d9515ecc198ab1a269))
+
 ## [1.8.1](https://github.com/Haashiraaa/haashi/compare/v1.8.0...v1.8.1) (2026-12-17)
 
 
