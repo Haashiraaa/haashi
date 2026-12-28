@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "A lightweight, dependency-free Python utility toolkit: logging, file I/O, terminal helpers, datetime and benchmarking, with a matching async API." 
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [
     {name = "Haashiraaa", email = "terryfregene.dev@gmail.com"}
