@@ -6,7 +6,7 @@ Logging, file I/O, error persistence, terminal helpers and benchmarking, with ze
 
 [![PyPI](https://img.shields.io/pypi/v/haashi)](https://pypi.org/project/haashi/)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](pyproject.toml)
 [![Typed](https://img.shields.io/badge/typing-strict%20%2B%20py.typed-informational)](src/haashi/py.typed)
 
@@ -165,4 +165,4 @@ Read the [contributing guide](docs/contributing.md) first; the short version: te
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Made with ❤️ by [Haashiraaa](https://github.com/Haashiraaa).
+[Apache-2.0](LICENSE), and MIT up to version 1.8.1. Copyright 2025-2026 Haashiraaa. Made with ❤️ by [Haashiraaa](https://github.com/Haashiraaa).
